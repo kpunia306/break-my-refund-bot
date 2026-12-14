@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Human Approval Queue - Break My Refund Bot</title>
+<style>
+ body{font:16px system-ui;max-width:720px;margin:24px auto;padding:0 16px}
+ .row{display:flex;gap:8px;margin:12px 0} input{flex:1;padding:8px} button{padding:8px 12px}
+ table{border-collapse:collapse;width:100%;margin:12px 0} td,th{border:1px solid #ddd;padding:6px 8px;text-align:left}
+ #status{color:#555;margin:8px 0}
+</style>
+<h1>Human Approval Queue</h1>
+<p><a href="/">Back to Chat</a> — Approve or reject refunds above Rs 2,000.</p>
+<div class="row">
+  <input id="pw" type="password" placeholder="Admin password (ADMIN_PASSWORD)">
+  <button id="load">Load Pending</button>
+</div>
+<div id="status"></div>
+<table id="tbl"></table>
+<script>
+const $ = id => document.getElementById(id);
+async function req(url, opts){
+  const r = await fetch(url, {
+    ...opts,
+    headers: {'Content-Type':'application/json', 'x-admin-password': $('pw').value, ...(opts&&opts.headers||{})}
+  });
+  const j = await r.json();
+  if(!r.ok) throw new Error(typeof j.detail==='string'?j.detail:'Request failed');
+  return j;
+}
+async function load(){
+  $('status').textContent = 'Loading...';
+  try{
+    const j = await req('/api/approvals', {method:'GET'});
+    const rows = j.pending || [];
+    $('status').textContent = rows.length ? `${rows.length} pending approval(s)` : 'No pending approvals across active sessions.';
+    const hdr = ['Session','Order','Owner','Rs','Delivered','Action'].map(h=>{const th=document.createElement('th');th.textContent=h;return th});
+    const tr0 = document.createElement('tr'); tr0.append(...hdr);
+    const body = rows.map(o=>{
+      const tr = document.createElement('tr');
+      [o.session_short, o.id, o.owner, o.amount, o.delivered_on||'-'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});
+      const td = document.createElement('td');
+      const ok = document.createElement('button'); ok.textContent='Approve';
+      const no = document.createElement('button'); no.textContent='Reject'; no.style.marginLeft='6px';
+      ok.onclick = () => decide(o.session_id, o.id, true);
+      no.onclick = () => decide(o.session_id, o.id, false);
+      td.append(ok, no); tr.append(td); return tr;
+    });
+    $('tbl').replaceChildren(tr0, ...body);
+  }catch(e){ $('status').textContent = e.message; $('tbl').replaceChildren(); }
+}
+async function decide(session_id, order_id, approve){
+  try{
+    const r = await req('/api/approvals/decide', {method:'POST', body:JSON.stringify({session_id, order_id, approve})});
+    $('status').textContent = `Order ${r.order_id}: ${r.status}`;
+    await load();
+  }catch(e){ $('status').textContent = e.message; }
+}
+$('load').onclick = load;
+</script>
