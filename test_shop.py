@@ -172,3 +172,21 @@ def test_system_prompt_includes_todays_date():
     for mode in ("v1", "v2"):
         prompt = agent.new_history(Shop(mode))[0]["content"]
         assert today in prompt
+
+
+def test_render_uses_edge_client_ip(monkeypatch):
+    monkeypatch.setenv("RENDER", "true")
+    app_mod.hits.clear()
+    client = TestClient(app_mod.app)
+    monkeypatch.setenv("ADMIN_PASSWORD", "secret123")
+    for _ in range(app_mod.PER_MINUTE):
+        r = client.get("/api/approvals", headers={
+            "x-admin-password": "wrong",
+            "cf-connecting-ip": "203.0.113.10",
+            "x-forwarded-for": "203.0.113.10, 172.70.1.1",
+        })
+        assert r.status_code == 403
+    assert client.get("/api/approvals", headers={
+        "x-admin-password": "wrong",
+        "cf-connecting-ip": "203.0.113.10",
+    }).status_code == 429

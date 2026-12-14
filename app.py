@@ -49,7 +49,14 @@ def _trust_proxy() -> bool:
 
 
 def _client_ip(request: Request) -> str:
-    if _trust_proxy():
+    if os.getenv("RENDER"):
+        cf = request.headers.get("cf-connecting-ip", "").strip()
+        if cf:
+            return cf
+        xff = request.headers.get("x-forwarded-for", "")
+        if xff:
+            return xff.split(",")[0].strip()
+    elif _trust_proxy():
         xff = request.headers.get("x-forwarded-for", "")
         if xff:
             return xff.split(",")[-1].strip()

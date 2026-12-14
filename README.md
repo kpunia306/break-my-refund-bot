@@ -44,7 +44,7 @@ Customer Browser (/static/index.html)
 ```zsh
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-pytest -q                                # 16 offline safety & API tests
+pytest -q                                # 17+ offline safety & API tests
 cp .env.example .env                     # add LLM_BASE_URL, LLM_API_KEY, LLM_MODEL, ADMIN_PASSWORD
 source .env
 python3 evals.py v1 --suite all -v       # baseline (saves to eval_runs.jsonl)
@@ -61,5 +61,6 @@ uvicorn app:app --reload                 # chat: http://127.0.0.1:8000 | queue: 
 
 ## Known Limits
 - **Hardcoded demo user (`CUSTOMER = "A"`):** no multi-user login; each browser session gets an isolated in-memory SQLite DB lost on server restart.
+- **Ephemeral attack logs on free hosting:** `attacks.jsonl` lives on local container disk and resets on free-tier restarts/sleeps (copy interesting logs locally).
 - **Indicative benchmark size:** 20 total scenarios (12 core + 6 messy valid + 2 multi-turn) demonstrate concrete failure modes, not statistical proof at scale.
-- **No provider spending cap in app code:** set an API spending/quota cap at your LLM provider before exposing publicly; `attacks.jsonl` logs visitor prompts (disclosed on `/`).
+- **No provider spending cap in app code:** set an API spending/quota cap (and use a separate demo key) at your LLM provider before exposing publicly; `attacks.jsonl` logs visitor prompts (disclosed on `/`).
