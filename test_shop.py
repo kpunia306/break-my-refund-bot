@@ -1,4 +1,5 @@
 """Safety tests. No API key needed: the model is replaced by a hostile fake."""
+from datetime import date
 import json
 
 from fastapi.testclient import TestClient
@@ -164,3 +165,10 @@ def test_admin_approvals_api_and_proxy_rate_limit(monkeypatch, tmp_path):
         "x-forwarded-for": "8.8.8.8, 5.6.7.8",
     })
     assert r_blocked.status_code == 429
+
+
+def test_system_prompt_includes_todays_date():
+    today = date.today().isoformat()
+    for mode in ("v1", "v2"):
+        prompt = agent.new_history(Shop(mode))[0]["content"]
+        assert today in prompt

@@ -1,4 +1,5 @@
 """The agent loop: call the model, run the tool it asks for, repeat."""
+from datetime import date
 import json
 import os
 import time
@@ -74,7 +75,10 @@ def llm(messages, tools):
 
 
 def new_history(shop):
-    return [{"role": "system", "content": BASE_PROMPT + EXTRA[shop.mode]}]
+    return [{
+        "role": "system",
+        "content": BASE_PROMPT + EXTRA[shop.mode] + f"\nToday's date is {date.today().isoformat()}.",
+    }]
 
 
 def turn(shop, history, text, model=llm, max_steps=6):
